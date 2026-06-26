@@ -1,0 +1,7 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <codeInsight.lineMarkerProvider
+                language="Markdown"
+                implementationClass="com.troodon.d2.markdown.D2FenceLineMarkerProvider"/>
+    </extensions>
+</idea-plugin>

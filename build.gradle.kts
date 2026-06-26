@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.troodon.d2"
-version = "1.0.14"
+version = "1.0.15"
 
 repositories {
     mavenCentral()
@@ -165,7 +165,10 @@ dependencies {
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
 
 
-        // Add plugin dependencies for compilation here, example:
+        // Markdown plugin: stable PSI used to detect ```d2 fenced blocks for the
+        // "Open in D2 Preview" gutter action. (No experimental preview-extension API.)
+        bundledPlugin("org.intellij.plugins.markdown")
+        // Add other plugin dependencies for compilation here, example:
         // bundledPlugin("com.intellij.java")
     }
     testImplementation(kotlin("test"))

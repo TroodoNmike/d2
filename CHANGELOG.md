@@ -1,3 +1,7 @@
+## [1.0.15] - 2026-06-26
+### Added
+- D2 in Markdown: a gutter icon now appears next to ` ```d2 ` fenced code blocks in Markdown files. Clicking it opens the snippet in the D2 split preview with full live rendering. Uses only stable Markdown PSI (no experimental preview APIs).
+
 ## [1.0.14] - 2026-06-15
 ### Fixed
 - Markdown blocks (`|md ... |`) now render in the SVG preview again. D2 emits Markdown as `<foreignObject>`, which the preview's SVG sanitizer previously stripped, leaving such blocks blank.

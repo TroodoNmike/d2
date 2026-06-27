@@ -7,7 +7,7 @@ PATCH := $(word 3,$(subst ., ,$(VERSION)))
 
 .DEFAULT_GOAL := help
 
-.PHONY: help version bump-patch bump-minor bump-major build test run
+.PHONY: help version bump-patch bump-minor bump-major build test run verify
 
 help:
 	@echo "Usage: make <target>"
@@ -19,6 +19,7 @@ help:
 	@echo "  build        Build plugin ZIP"
 	@echo "  test         Run tests"
 	@echo "  run          Launch sandboxed IDE"
+	@echo "  verify       Verify plugin against recommended IDEs"
 
 version:
 	@echo $(VERSION)
@@ -47,3 +48,10 @@ test:
 
 run:
 	./gradlew runIde
+
+verify:
+	./gradlew verifyPlugin
+	@echo "\nVerdicts:"
+	@for f in build/reports/pluginVerifier/*/plugins/com.troodon.d2/$(VERSION)/verification-verdict.txt; do \
+		echo "  $$(echo $$f | grep -oE 'IC-[0-9.]+'): $$(cat $$f)"; \
+	done

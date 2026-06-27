@@ -24,6 +24,7 @@ class D2SettingsState : PersistentStateComponent<D2SettingsState> {
     var previewBackgroundCustomColor: String = DEFAULT_PREVIEW_BACKGROUND_CUSTOM_COLOR // Custom background color hex
     var useWsl: Boolean = false // Whether to run D2 CLI through WSL2
     var wslDistribution: String = "" // WSL distribution name (empty = default)
+    var renderD2InMarkdown: Boolean = true // Render ```d2 fences inline in the Markdown preview pane
 
     /**
      * Gets the effective D2 CLI path to use for execution.

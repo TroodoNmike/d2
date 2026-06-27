@@ -71,6 +71,23 @@ object D2CommandBuilder {
     }
 
     /**
+     * Builds a D2 render command that reads from stdin and writes SVG to stdout.
+     * Used by the Markdown preview to avoid a temp output file.
+     */
+    fun buildD2StdinStdoutCommand(
+        d2Path: String,
+        d2Arguments: String,
+        useWsl: Boolean,
+        wslDistro: String = ""
+    ): List<String> {
+        val args = mutableListOf<String>()
+        args.addAll(splitArguments(d2Arguments))
+        args.add("-") // stdin
+        args.add("-") // stdout (SVG)
+        return buildCommand(d2Path, args, useWsl, wslDistro)
+    }
+
+    /**
      * Builds a D2 fmt command. File path is converted to WSL path when WSL is enabled.
      */
     fun buildD2FmtCommand(

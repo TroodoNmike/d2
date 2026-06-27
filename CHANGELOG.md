@@ -1,3 +1,8 @@
+## [1.0.16] - 2026-06-27
+### Added
+- D2 diagrams render inline in the Markdown preview pane again: ` ```d2 ` fenced blocks are rendered as SVG diagrams in the IDE's Markdown preview, theme-aware for light/dark. Toggle via Settings › Tools › D2 Diagram › "Render D2 diagrams in Markdown preview".
+- Gutter action: a D2 icon next to ` ```d2 ` blocks opens the snippet in the full D2 split preview.
+
 ## [1.0.15] - 2026-06-26
 ### Added
 - D2 in Markdown: a gutter icon now appears next to ` ```d2 ` fenced code blocks in Markdown files. Clicking it opens the snippet in the D2 split preview with full live rendering. Uses only stable Markdown PSI (no experimental preview APIs).

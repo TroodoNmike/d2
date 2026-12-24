@@ -173,4 +173,26 @@ class D2PreviewPanelTest : BasePlatformTestCase() {
             panel.dispose()
         }
     }
+
+    @Test
+    fun `test formatted content is applied when the document is unchanged`() {
+        val document = myFixture.editor.document
+
+        previewPanel.applyFormattedContent(document.text, "a -> b: formatted")
+
+        assertEquals("a -> b: formatted", document.text)
+    }
+
+    @Test
+    fun `test formatted content does not overwrite edits made while formatting`() {
+        val document = myFixture.editor.document
+        val snapshot = document.text
+        ApplicationManager.getApplication().runWriteAction {
+            document.setText("$snapshot\nb -> c")
+        }
+
+        previewPanel.applyFormattedContent(snapshot, "a -> b: formatted")
+
+        assertEquals("$snapshot\nb -> c", document.text)
+    }
 }

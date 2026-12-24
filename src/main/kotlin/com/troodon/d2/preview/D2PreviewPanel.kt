@@ -5,7 +5,6 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.editor.Editor
-import com.troodon.d2.util.D2ProcessFactory
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
@@ -20,6 +19,7 @@ import com.intellij.util.ui.JBUI
 import com.troodon.d2.settings.D2SettingsConfigurable
 import com.troodon.d2.settings.D2SettingsState
 import com.troodon.d2.util.D2CommandBuilder
+import com.troodon.d2.util.D2ProcessRunner
 import java.awt.BorderLayout
 import java.awt.FlowLayout
 import java.io.File
@@ -315,23 +315,14 @@ class D2PreviewPanel(
                             d2Path, fmtTempFile.absolutePath,
                             fmtSettings.useWsl, fmtSettings.wslDistribution
                         )
-                        val fmtProcessBuilder = D2ProcessFactory.create(fmtCommand)
-                            .redirectErrorStream(true)
-                        if (originalFileDir != null) {
-                            fmtProcessBuilder.directory(originalFileDir)
-                        }
-                        val fmtProcess = fmtProcessBuilder.start()
-
-                        val fmtExitCode = fmtProcess.waitFor()
-                        if (fmtExitCode == 0) {
+                        val fmtResult = D2ProcessRunner.run(
+                            fmtCommand, FMT_TIMEOUT_SECONDS, workingDir = originalFileDir
+                        )
+                        if (fmtResult.exitCode == 0) {
                             // Read the formatted content and update the editor
                             val formattedContent = fmtTempFile.readText()
                             ApplicationManager.getApplication().invokeLater {
-                                isFormatting = true
-                                ApplicationManager.getApplication().runWriteAction {
-                                    editor.document.setText(formattedContent)
-                                }
-                                isFormatting = false
+                                applyFormattedContent(editorContent, formattedContent)
                             }
                         }
                     } finally {
@@ -354,20 +345,11 @@ class D2PreviewPanel(
                     settings.useWsl, settings.wslDistribution
                 )
 
-                val processBuilder = D2ProcessFactory.create(command).redirectErrorStream(true)
-                if (originalFileDir != null) {
-                    processBuilder.directory(originalFileDir)
-                }
-                val process = processBuilder.start()
+                val result = D2ProcessRunner.run(
+                    command, D2ProcessRunner.renderTimeoutSeconds(d2Arguments), editorContent, originalFileDir
+                )
 
-                // Write content to stdin and close it
-                process.outputStream.bufferedWriter().use { writer ->
-                    writer.write(editorContent)
-                }
-
-                val exitCode = process.waitFor()
-
-                if (exitCode == 0 && tempOutputFile!!.exists()) {
+                if (result.exitCode == 0 && tempOutputFile!!.exists()) {
                     // Set background CSS and theme on SVG renderer before rendering
                     svgRenderer.backgroundCss = resolveBackgroundCss()
                     svgRenderer.isDarkTheme = isDarkTheme()
@@ -387,8 +369,7 @@ class D2PreviewPanel(
                         refreshButton.isEnabled = true
                     }
                 } else {
-                    val error = process.inputStream.bufferedReader().readText()
-                    showError("D2 rendering failed: $error")
+                    showError("D2 rendering failed: ${result.output}")
                     ApplicationManager.getApplication().invokeLater {
                         refreshButton.isEnabled = true
                     }
@@ -401,6 +382,24 @@ class D2PreviewPanel(
                 }
             }
         }.start()
+    }
+
+    /**
+     * Replaces the document with [formatted], unless it no longer matches the
+     * [snapshot] that was formatted: the user kept typing, and replacing the text
+     * would discard those edits. Must be called on the EDT.
+     */
+    internal fun applyFormattedContent(snapshot: String, formatted: String) {
+        if (editor.isDisposed || editor.document.text != snapshot) return
+
+        isFormatting = true
+        try {
+            ApplicationManager.getApplication().runWriteAction {
+                editor.document.setText(formatted)
+            }
+        } finally {
+            isFormatting = false
+        }
     }
 
     private fun showError(message: String) {
@@ -447,22 +446,12 @@ class D2PreviewPanel(
                     settings.useWsl, settings.wslDistribution
                 )
 
-                val processBuilder = D2ProcessFactory.create(command).redirectErrorStream(true)
-                if (originalFileDir != null) {
-                    processBuilder.directory(originalFileDir)
-                }
-                val process = processBuilder.start()
+                val result = D2ProcessRunner.run(
+                    command, D2ProcessRunner.renderTimeoutSeconds(d2Arguments), editorContent, originalFileDir
+                )
 
-                // Write content to stdin and close it
-                process.outputStream.bufferedWriter().use { writer ->
-                    writer.write(editorContent)
-                }
-
-                val exitCode = process.waitFor()
-
-                if (exitCode != 0 || !exportFile.exists()) {
-                    val error = process.inputStream.bufferedReader().readText()
-                    showError("Export failed ($extension): $error")
+                if (result.exitCode != 0 || !exportFile.exists()) {
+                    showError("Export failed ($extension): ${result.output}")
                     return@Thread
                 }
 
@@ -491,5 +480,9 @@ class D2PreviewPanel(
         svgRenderer.dispose()
         pngRenderer.dispose()
         tempOutputFile?.delete()
+    }
+
+    companion object {
+        private const val FMT_TIMEOUT_SECONDS = 30L
     }
 }

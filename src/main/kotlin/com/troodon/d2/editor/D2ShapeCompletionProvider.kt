@@ -47,7 +47,14 @@ class D2ShapeCompletionProvider : CompletionProvider<CompletionParameters>() {
             "circle",
             "hexagon",
             "cloud",
-            "c4-person"
+            "c4-person",
+            "text",
+            "code",
+            "class",
+            "sql_table",
+            "image",
+            "sequence_diagram",
+            "hierarchy"
         )
     }
 }

@@ -39,6 +39,8 @@ class D2NodePropertyCompletionProvider : CompletionProvider<CompletionParameters
 
         if (matches.lastOrNull() != null) {
             val lastNodeMatch = matches.last()
+            // Inside "style: {" only style properties apply (see D2StylePropertyCompletionProvider)
+            if (lastNodeMatch.groupValues[1] == "style") return null
             val afterLastNode = textBeforeCursor.substring(lastNodeMatch.range.last + 1)
 
             // Count braces to ensure we're still inside the node block
@@ -64,7 +66,7 @@ class D2NodePropertyCompletionProvider : CompletionProvider<CompletionParameters
         val definedProperties = mutableSetOf<String>()
 
         // Match property definitions: "propertyName:"
-        val propertyPattern = Regex("""^\s*(\w+):\s*""", RegexOption.MULTILINE)
+        val propertyPattern = Regex("""^\s*([\w-]+):\s*""", RegexOption.MULTILINE)
         propertyPattern.findAll(nodeBlockInfo.content).forEach { match ->
             val propertyName = match.groupValues[1]
             if (NODE_PROPERTIES.contains(propertyName)) {
@@ -80,7 +82,19 @@ class D2NodePropertyCompletionProvider : CompletionProvider<CompletionParameters
             "shape",
             "icon",
             "style",
-            "label"
+            "label",
+            "link",
+            "tooltip",
+            "near",
+            "width",
+            "height",
+            "class",
+            "direction",
+            "grid-rows",
+            "grid-columns",
+            "grid-gap",
+            "vertical-gap",
+            "horizontal-gap"
         )
     }
 }

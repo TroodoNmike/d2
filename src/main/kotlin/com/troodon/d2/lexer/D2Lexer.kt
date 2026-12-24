@@ -36,7 +36,7 @@ class D2Lexer : LexerBase() {
             // Shape types
             "rectangle", "square", "circle", "page", "document", "cylinder", "queue",
             "package", "step", "callout", "stored_data", "person", "diamond", "oval",
-            "hexagon", "cloud", "parallelogram", "trapezoid",
+            "hexagon", "cloud", "parallelogram",
             
             // Arrow types
             "triangle", "arrow", "diamond", "box", "cross",

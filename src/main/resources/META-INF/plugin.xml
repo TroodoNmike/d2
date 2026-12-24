@@ -55,5 +55,8 @@
                 implementationClass="com.troodon.d2.editor.D2CompletionContributor"/>
         <typedHandler
                 implementation="com.troodon.d2.editor.D2TypedHandler"/>
+        <!-- Lets users send exceptions and UI freezes to the plugin's JetBrains Marketplace page -->
+        <errorHandler
+                implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
     </extensions>
 </idea-plugin>

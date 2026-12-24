@@ -50,7 +50,8 @@ class D2ShapeCompletionProviderTest : BasePlatformTestCase() {
             "rectangle", "square", "page", "parallelogram", "document",
             "cylinder", "queue", "package", "step", "callout",
             "stored_data", "person", "diamond", "oval", "circle",
-            "hexagon", "cloud", "c4-person"
+            "hexagon", "cloud", "c4-person", "text", "code", "class",
+            "sql_table", "image", "sequence_diagram", "hierarchy"
         )
         expectedShapes.forEach { shape ->
             assertTrue("Shape '$shape' should be in completion list", lookupStrings!!.contains(shape))

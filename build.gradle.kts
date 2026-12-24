@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.troodon.d2"
-version = "1.0.16"
+version = "1.0.17"
 
 repositories {
     mavenCentral()

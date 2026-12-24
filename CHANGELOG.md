@@ -1,3 +1,20 @@
+## [1.0.17] - 2026-12-24
+### Fixed
+- Auto-format no longer discards text typed while `d2 fmt` is running.
+- Preview and export no longer hang when D2 prints a lot of output, and a stalled D2 process is now stopped after a timeout.
+- Code snippets and HTML tags now display correctly in the plugin description and change notes.
+- `trapezoid` is no longer highlighted as a keyword, because D2 does not support it as a shape.
+
+### Added
+- Shape autocomplete: `text`, `code`, `class`, `sql_table`, `image`, `sequence_diagram`, and `hierarchy`.
+- Node property autocomplete: `link`, `tooltip`, `near`, `width`, `height`, `class`, `direction`, `grid-rows`, `grid-columns`, `grid-gap`, `vertical-gap`, and `horizontal-gap`.
+
+### Changed
+- Node properties are no longer suggested inside `style { }` blocks.
+
+### Security
+- API keys and tokens are now removed from the environment when checking the D2 CLI version, as they already were for rendering.
+
 ## [1.0.16] - 2026-06-27
 ### Added
 - D2 diagrams render inline in the Markdown preview pane again: ` ```d2 ` fenced blocks are rendered as SVG diagrams in the IDE's Markdown preview, theme-aware for light/dark. Toggle via Settings › Tools › D2 Diagram › "Render D2 diagrams in Markdown preview".

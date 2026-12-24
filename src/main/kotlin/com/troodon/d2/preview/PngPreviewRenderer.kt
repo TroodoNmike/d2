@@ -2,6 +2,7 @@ package com.troodon.d2.preview
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.ui.components.JBScrollPane
+import com.intellij.util.concurrency.AppExecutorUtil
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.Image
@@ -10,10 +11,13 @@ import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import javax.imageio.ImageIO
 import javax.swing.*
 
-class PngPreviewRenderer : PreviewRenderer {
+class PngPreviewRenderer(
+    private val scaleImage: (Image, Int, Int) -> Icon = ::scaleSmoothly
+) : PreviewRenderer {
 
     private val imageLabel = JLabel()
     private val scrollPane = JBScrollPane(imageLabel)
@@ -24,6 +28,10 @@ class PngPreviewRenderer : PreviewRenderer {
     private val zoomStep = 0.1
     private val minZoom = 0.1
     private val maxZoom = 5.0
+
+    private val scaleExecutor = AppExecutorUtil.createBoundedApplicationPoolExecutor("D2 PNG Scaling", 1)
+    private val latestScaleRequest = AtomicInteger()
+    private var disposed = false
 
     private var dragStart: Point? = null
 
@@ -37,37 +45,29 @@ class PngPreviewRenderer : PreviewRenderer {
 
     override fun getComponent(): JComponent = panel
 
+    /** Decodes the image on the calling thread, so call this from a background thread. */
     override fun render(sourceFile: File, outputFile: File) {
+        if (!outputFile.exists()) {
+            showError("Output file not found")
+            return
+        }
+        val image = ImageIO.read(outputFile)
+        if (image == null) {
+            showError("Failed to load image")
+            return
+        }
+
         ApplicationManager.getApplication().invokeLater {
-            if (outputFile.exists()) {
-                val image = ImageIO.read(outputFile)
-                if (image != null) {
-                    imageLabel.text = null
+            if (disposed) return@invokeLater
+            imageLabel.text = null
+            originalImage = image
 
-                    // Save scroll position before updating
-                    val viewport = scrollPane.viewport
-                    val savedScrollX = viewport.viewPosition.x
-                    val savedScrollY = viewport.viewPosition.y
-
-                    originalImage = image
-
-                    // Only calculate fit to screen zoom if this is the first render (zoomLevel == 1.0)
-                    if (zoomLevel == 1.0) {
-                        zoomLevel = calculateFitToScreenZoom(image)
-                    }
-
-                    updateZoom()
-
-                    // Restore scroll position after a short delay
-                    SwingUtilities.invokeLater {
-                        viewport.viewPosition = Point(savedScrollX, savedScrollY)
-                    }
-                } else {
-                    showError("Failed to load image")
-                }
-            } else {
-                showError("Output file not found")
+            // Only calculate fit to screen zoom if this is the first render (zoomLevel == 1.0)
+            if (zoomLevel == 1.0) {
+                zoomLevel = calculateFitToScreenZoom(image)
             }
+
+            updateZoom(restoreScrollPosition = true)
         }
     }
 
@@ -88,7 +88,9 @@ class PngPreviewRenderer : PreviewRenderer {
     override fun getFileExtension(): String = ".png"
 
     override fun dispose() {
-        // Nothing to dispose
+        disposed = true
+        originalImage = null
+        latestScaleRequest.incrementAndGet() // Skip a pending scale request
     }
 
     private fun setupZoomAndDrag() {
@@ -143,12 +145,33 @@ class PngPreviewRenderer : PreviewRenderer {
         imageLabel.addMouseMotionListener(mouseAdapter)
     }
 
-    private fun updateZoom() {
-        originalImage?.let { img ->
-            val width = (img.getWidth(null) * zoomLevel).toInt()
-            val height = (img.getHeight(null) * zoomLevel).toInt()
-            val scaledImage = img.getScaledInstance(width, height, Image.SCALE_SMOOTH)
-            imageLabel.icon = ImageIcon(scaledImage)
+    /**
+     * Scales the image to the current zoom level in the background, since that can
+     * take a second for a large diagram. Requests that are outdated by the time the
+     * worker reaches them are skipped, so a burst of zoom steps does not queue up.
+     */
+    private fun updateZoom(restoreScrollPosition: Boolean = false) {
+        val image = originalImage ?: return
+        val width = (image.getWidth(null) * zoomLevel).toInt().coerceAtLeast(1)
+        val height = (image.getHeight(null) * zoomLevel).toInt().coerceAtLeast(1)
+
+        val request = latestScaleRequest.incrementAndGet()
+        scaleExecutor.execute {
+            if (request != latestScaleRequest.get()) return@execute
+            val icon = scaleImage(image, width, height)
+
+            ApplicationManager.getApplication().invokeLater {
+                // The image was replaced, failed to load, or the preview was closed meanwhile
+                if (originalImage !== image) return@invokeLater
+
+                val viewport = scrollPane.viewport
+                val savedPosition = viewport.viewPosition
+                imageLabel.icon = icon
+                if (restoreScrollPosition) {
+                    // Restore scroll position after the new icon has been laid out
+                    SwingUtilities.invokeLater { viewport.viewPosition = savedPosition }
+                }
+            }
         }
     }
 
@@ -176,8 +199,12 @@ class PngPreviewRenderer : PreviewRenderer {
 
     private fun showError(message: String) {
         ApplicationManager.getApplication().invokeLater {
+            originalImage = null
             imageLabel.icon = null
             imageLabel.text = "<html><body style='color: red;'>$message</body></html>"
         }
     }
 }
+
+private fun scaleSmoothly(image: Image, width: Int, height: Int): Icon =
+    ImageIcon(image.getScaledInstance(width, height, Image.SCALE_SMOOTH)) // ImageIcon waits for the scaling

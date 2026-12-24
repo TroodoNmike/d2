@@ -14,6 +14,18 @@ repositories {
     }
 }
 
+// Converts Markdown code spans to HTML. A span closes at a backtick run of the same
+// length as the one that opened it, so ` ```d2 ` is one span containing ```d2.
+fun inlineCodeToHtml(text: String): String =
+    Regex("(?<!`)(`+)(?!`)(.+?)(?<!`)\\1(?!`)").replace(text) { match ->
+        var code = match.groupValues[2]
+        if (code.length > 2 && code.startsWith(" ") && code.endsWith(" ")) {
+            code = code.substring(1, code.length - 1)
+        }
+        val escaped = code.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        "<code>$escaped</code>"
+    }
+
 fun getPluginDescription(): String {
     val readmeFile = file("README.md")
     if (!readmeFile.exists()) {
@@ -48,14 +60,11 @@ fun getPluginDescription(): String {
                 // Remove emoji and markdown formatting
                 var cleanLine = line.trimStart()
                     .removePrefix("- ")
-                    .replace(Regex("^[🎨👁⚡🖼🖱📤🔧⏱⌨💡🎯⚙][️\\uFE0F]?\\s*"), "") // Remove emojis and variation selectors
+                    .replace(Regex("^\\p{So}[\\p{So}\\uFE0F\\u200D]*\\s*"), "") // Remove leading emoji
                     .trim()
 
                 // Convert markdown code blocks (`text`) to HTML <code>text</code>
-                val parts = cleanLine.split("`")
-                cleanLine = parts.mapIndexed { index, part ->
-                    if (index % 2 == 1) "<code>$part</code>" else part
-                }.joinToString("")
+                cleanLine = inlineCodeToHtml(cleanLine)
 
                 // Extract feature name and convert remaining ** to <strong>
                 val featureNameMatch = Regex("^\\*\\*([^*]+)\\*\\*").find(cleanLine)
@@ -134,10 +143,7 @@ fun getLatestChangelog(): String {
             var htmlLine = line.trimStart().removePrefix("- ")
 
             // Convert markdown code blocks (`text`) to HTML <code>text</code>
-            val parts = htmlLine.split("`")
-            htmlLine = parts.mapIndexed { index, part ->
-                if (index % 2 == 1) "<code>$part</code>" else part
-            }.joinToString("")
+            htmlLine = inlineCodeToHtml(htmlLine)
 
             changes.add("<li>$htmlLine</li>")
         }

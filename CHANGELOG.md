@@ -1,3 +1,10 @@
+## [1.0.18] - 2026-12-24
+### Added
+- Errors and UI freezes caused by the plugin can now be reported to its developer through JetBrains Marketplace, using the IDE's own error reporting dialog and settings.
+
+### Fixed
+- Zooming or refreshing the PNG preview of a large diagram no longer freezes the IDE.
+
 ## [1.0.17] - 2026-12-24
 ### Fixed
 - Auto-format no longer discards text typed while `d2 fmt` is running.

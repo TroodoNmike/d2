@@ -2,6 +2,7 @@ package com.troodon.d2.settings
 
 import com.intellij.openapi.diagnostic.Logger
 import com.troodon.d2.util.D2CommandBuilder
+import com.troodon.d2.util.D2ProcessFactory
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -109,7 +110,7 @@ object D2CliValidator {
     ): ValidationResult {
         return try {
             val command = D2CommandBuilder.buildD2VersionCommand(path, useWsl, wslDistribution)
-            val process = ProcessBuilder(command)
+            val process = D2ProcessFactory.create(command)
                 .redirectErrorStream(true)
                 .start()
 
